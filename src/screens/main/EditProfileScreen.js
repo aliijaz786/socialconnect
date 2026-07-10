@@ -47,8 +47,8 @@ const EditProfileScreen = ({ navigation, route }) => {
     try {
       let profilePicUrl = profile?.profilePic || '';
 
-      // 1. Upload new image if selected
-      if (image && image.uri !== profile?.profilePic) {
+      // 1. Upload new image if selected (ensure it's a local file)
+      if (image && image.uri && (image.uri.startsWith('file://') || image.uri.startsWith('content://'))) {
         const reference = storageService.ref(`profiles/${profile.uid}.jpg`);
         await reference.putFile(image.uri);
         profilePicUrl = await reference.getDownloadURL();

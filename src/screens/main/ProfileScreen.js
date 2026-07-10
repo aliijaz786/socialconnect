@@ -51,12 +51,19 @@ const ProfileScreen = ({ navigation, route }) => {
         // 3. Real-time Posts & Total Likes
         unsubscribePosts = db.collection('posts').where('userId', '==', targetUserId)
           .onSnapshot(snapshot => {
+            if (!snapshot) {
+              setLoading(false);
+              return;
+            }
             const list = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
             setPosts(list);
 
             // Calculate total likes from all posts
             const likes = list.reduce((acc, curr) => acc + (curr.likesCount || 0), 0);
             setTotalLikes(likes);
+            setLoading(false);
+          }, error => {
+            console.error("Profile posts fetch error:", error);
             setLoading(false);
           });
 
@@ -101,6 +108,34 @@ const ProfileScreen = ({ navigation, route }) => {
       console.error(error);
       Alert.alert("Error", "Something went wrong. Please try again.");
       setIsFollowing(!isFollowing); // Revert UI
+    }
+  };
+
+  const handleMessage = async () => {
+    if (isOwnProfile || !currentUser?.uid) return;
+
+    try {
+      // Find existing chat
+      const chatQuery = await db.collection('chats')
+        .where('users', 'array-contains', currentUser.uid)
+        .get();
+
+      let chatDoc = chatQuery.docs.find(doc => doc.data().users.includes(targetUserId));
+
+      if (!chatDoc) {
+        // Create new chat
+        chatDoc = await db.collection('chats').add({
+          users: [currentUser.uid, targetUserId],
+          lastMessage: '',
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        navigation.navigate('Home', { screen: 'Chat', params: { chatId: chatDoc.id, otherUserId: targetUserId } });
+      } else {
+        navigation.navigate('Home', { screen: 'Chat', params: { chatId: chatDoc.id, otherUserId: targetUserId } });
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error", "Could not start chat");
     }
   };
 
@@ -149,7 +184,10 @@ const ProfileScreen = ({ navigation, route }) => {
                 {isFollowing ? 'Following' : 'Follow'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.secondaryBtn, { marginLeft: 8 }]}>
+            <TouchableOpacity
+              style={[styles.secondaryBtn, { marginLeft: 8 }]}
+              onPress={handleMessage}
+            >
               <Text style={styles.secondaryBtnText}>Message</Text>
             </TouchableOpacity>
           </View>
