@@ -6,7 +6,7 @@ import { logout } from '../../redux/slices/authSlice';
 import Colors from '../../theme/Colors';
 import Icon from 'react-native-vector-icons/Ionicons';
 
-const SettingsScreen = () => {
+const SettingsScreen = ({ navigation }) => {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
 
@@ -36,8 +36,16 @@ const SettingsScreen = () => {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
-        <SettingItem icon="person-outline" title="Edit Profile" />
-        <SettingItem icon="notifications-outline" title="Notifications" />
+        <SettingItem
+          icon="person-outline"
+          title="Edit Profile"
+          onPress={() => navigation.navigate('Profile', { screen: 'EditProfile', params: { profile: user } })}
+        />
+        <SettingItem
+          icon="notifications-outline"
+          title="Notifications"
+          onPress={() => navigation.navigate('NotificationSettings')}
+        />
         <SettingItem icon="lock-closed-outline" title="Privacy" />
       </View>
 
