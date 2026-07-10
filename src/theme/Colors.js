@@ -9,4 +9,5 @@ export default {
   white: '#FFFFFF',
   black: '#000000',
   storyBorder: '#C13584', // Story Ring color
+  error: '#FF3B30',
 };
