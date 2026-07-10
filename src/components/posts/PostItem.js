@@ -3,10 +3,22 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, Dimensions } from 'rea
 import Icon from 'react-native-vector-icons/Ionicons';
 import moment from 'moment';
 import Colors from '../../theme/Colors';
+import { useSelector } from 'react-redux';
 
 const { width } = Dimensions.get('window');
 
-const PostItem = ({ post, onLike, onComment, onShare, onProfilePress }) => {
+const PostItem = ({ post, onLike, onComment, onShare, onProfilePress, onDelete, onEdit }) => {
+  const { user } = useSelector((state) => state.auth);
+  const isMyPost = post.userId === user?.uid;
+
+  const getTimeAgo = () => {
+    if (!post.createdAt) return 'Just now';
+
+    // Handle Firestore Timestamp vs JS Date
+    const date = post.createdAt.toDate ? post.createdAt.toDate() : post.createdAt;
+    return moment(date).fromNow();
+  };
+
   return (
     <View style={styles.card}>
       {/* 1. Header */}
@@ -21,9 +33,21 @@ const PostItem = ({ post, onLike, onComment, onShare, onProfilePress }) => {
             <Text style={styles.location}>Islamabad, Pakistan</Text>
           </View>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.moreBtn}>
-          <Icon name="ellipsis-horizontal" size={20} color={Colors.textSecondary} />
-        </TouchableOpacity>
+
+        {isMyPost ? (
+          <View style={styles.myActions}>
+            <TouchableOpacity onPress={() => onEdit(post)} style={styles.actionBtn}>
+              <Icon name="create-outline" size={20} color={Colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => onDelete(post.id)} style={styles.actionBtn}>
+              <Icon name="trash-outline" size={20} color={Colors.accent} />
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity style={styles.moreBtn}>
+            <Icon name="ellipsis-horizontal" size={20} color={Colors.textSecondary} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* 2. Content Area */}
@@ -78,7 +102,7 @@ const PostItem = ({ post, onLike, onComment, onShare, onProfilePress }) => {
           </TouchableOpacity>
         )}
 
-        <Text style={styles.timeText}>{moment(post.createdAt?.toDate()).fromNow()}</Text>
+        <Text style={styles.timeText}>{getTimeAgo()}</Text>
       </View>
     </View>
   );
@@ -88,7 +112,6 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.white,
     marginBottom: 10,
-    // Subtle shadow for a professional feel
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -115,6 +138,8 @@ const styles = StyleSheet.create({
   username: { fontWeight: '700', fontSize: 14, color: Colors.text },
   location: { fontSize: 11, color: Colors.textSecondary, marginTop: 1 },
   moreBtn: { padding: 4 },
+  myActions: { flexDirection: 'row' },
+  actionBtn: { padding: 5, marginLeft: 10 },
 
   contentArea: {
     width: width,
@@ -123,7 +148,7 @@ const styles = StyleSheet.create({
   },
   postImage: {
     width: width,
-    aspectRatio: 1, // Square posts look professional
+    aspectRatio: 1,
     backgroundColor: '#f0f0f0'
   },
   textPostBg: {
