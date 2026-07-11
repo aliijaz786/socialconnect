@@ -63,6 +63,8 @@ const HomeScreen = ({ navigation }) => {
 
         // Group stories by user (optional, for now just show all)
         setStories(storiesList);
+      }, error => {
+        console.error("Stories fetch error:", error);
       });
   };
 

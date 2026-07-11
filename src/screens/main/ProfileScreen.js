@@ -33,12 +33,15 @@ const ProfileScreen = ({ navigation, route }) => {
       try {
         // 1. Real-time User Profile & Stats
         unsubscribeUser = db.collection('users').doc(targetUserId).onSnapshot(doc => {
+          if (!doc) return;
           if (doc.exists) {
             const data = doc.data();
             setProfile(data);
             setFollowersCount(data.followersCount || 0);
             setFollowingCount(data.followingCount || 0);
           }
+        }, error => {
+          console.error("Profile user fetch error:", error);
         });
 
         // 2. Check if current user is following this profile

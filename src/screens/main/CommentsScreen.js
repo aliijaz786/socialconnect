@@ -16,11 +16,12 @@ const CommentsScreen = ({ route, navigation }) => {
     const unsubscribe = db.collection('posts').doc(postId).collection('comments')
       .orderBy('createdAt', 'desc')
       .onSnapshot((snapshot) => {
-        if (snapshot) {
-          const list = [];
-          snapshot.forEach(doc => list.push({ ...doc.data(), id: doc.id }));
-          setComments(list);
-        }
+        if (!snapshot) return;
+        const list = [];
+        snapshot.forEach(doc => list.push({ ...doc.data(), id: doc.id }));
+        setComments(list);
+      }, error => {
+        console.error("Comments fetch error:", error);
       });
     return () => unsubscribe();
   }, [postId]);
