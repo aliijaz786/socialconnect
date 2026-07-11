@@ -95,8 +95,9 @@ const ChatScreen = ({ route, navigation }) => {
             style={styles.input}
             placeholder="Type a message..."
             value={text}
-            onChangeText={setText}
+            onChangeText={(val) => setText(val)} // Ensure direct value setting
             multiline
+            autoFocus={false} // Prevent keyboard jumps
           />
           <TouchableOpacity onPress={handleSend} style={styles.sendBtn}>
             <Icon name="send" size={24} color={Colors.primary} />

@@ -9,17 +9,19 @@ const MessagesScreen = ({ navigation }) => {
   const { user } = useSelector((state) => state.auth);
   const [chats, setChats] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [otherUserNames, setOtherUserNames] = useState({});
 
   useEffect(() => {
     if (!user?.uid) return;
 
     const unsubscribe = db.collection('chats')
       .where('users', 'array-contains', user.uid)
-      .onSnapshot(snapshot => {
+      .onSnapshot(async snapshot => {
         if (!snapshot) {
           setLoading(false);
           return;
         }
+
         const chatList = snapshot.docs.map(doc => {
           const data = doc.data();
           const otherUserId = data.users.find(id => id !== user.uid);
@@ -28,7 +30,26 @@ const MessagesScreen = ({ navigation }) => {
             ...data,
             otherUserId
           };
-        });
+        }).filter(chat => chat.lastMessage && chat.lastMessage !== '');
+
+        // Fetch names for other users
+        const names = { ...otherUserNames };
+        let updated = false;
+        await Promise.all(chatList.map(async (chat) => {
+          if (!names[chat.otherUserId]) {
+            try {
+              const userDoc = await db.collection('users').doc(chat.otherUserId).get();
+              if (userDoc.exists) {
+                names[chat.otherUserId] = userDoc.data().fullName;
+                updated = true;
+              }
+            } catch (e) {
+              console.log("Error fetching user name:", e);
+            }
+          }
+        }));
+
+        if (updated) setOtherUserNames(names);
         setChats(chatList);
         setLoading(false);
       }, error => {
@@ -45,11 +66,11 @@ const MessagesScreen = ({ navigation }) => {
       onPress={() => navigation.navigate('Chat', { chatId: item.id, otherUserId: item.otherUserId })}
     >
       <Image
-        source={{ uri: `https://ui-avatars.com/api/?name=${item.otherUserId}` }}
+        source={{ uri: `https://ui-avatars.com/api/?name=${otherUserNames[item.otherUserId] || 'User'}` }}
         style={styles.avatar}
       />
       <View style={styles.chatInfo}>
-        <Text style={styles.username}>User {item.otherUserId.substring(0, 5)}</Text>
+        <Text style={styles.username}>{otherUserNames[item.otherUserId] || 'Loading...'}</Text>
         <Text style={styles.lastMessage} numberOfLines={1}>{item.lastMessage || 'Start a conversation'}</Text>
       </View>
       <Text style={styles.time}>
