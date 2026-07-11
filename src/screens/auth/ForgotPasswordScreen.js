@@ -7,15 +7,18 @@ import { authService } from '../../firebase/config';
 import CustomInput from '../../components/common/CustomInput';
 import CustomButton from '../../components/common/CustomButton';
 import Colors from '../../theme/Colors';
+import { setLoading } from '../../redux/slices/authSlice';
 
 const ForgotPasswordSchema = Yup.object().shape({
   email: Yup.string().email('Invalid email').required('Required'),
 });
 
 const ForgotPasswordScreen = ({ navigation }) => {
+  const dispatch = useDispatch();
   const { loading } = useSelector((state) => state.auth);
 
   const handleResetPassword = async (values) => {
+    dispatch(setLoading(true));
     try {
       await authService.sendPasswordResetEmail(values.email);
       Alert.alert('Success', 'Password reset email sent!', [
@@ -23,6 +26,8 @@ const ForgotPasswordScreen = ({ navigation }) => {
       ]);
     } catch (error) {
       Alert.alert('Error', error.message);
+    } finally {
+      dispatch(setLoading(false));
     }
   };
 
